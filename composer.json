@@ -22,8 +22,9 @@
     },
     "repositories": [
         {
-            "type": "path",
-            "url": "$HOME/projects/php/phpstan-rules/no-misnamed-foreach-values-over-plural-variables-and-properties"
+            "type": "vcs",
+            "url": "https://github.com/ianflanagan1/phpstan-no-misnamed-foreach-values-over-plural-variables-and-properties",
+            "no-api": true
         }
     ],
     "minimum-stability": "dev",
