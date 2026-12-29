@@ -2,7 +2,7 @@
 
 A Rector rule, published as a Composer package, that names each `foreach` value for the singular of the plural variable or property it loops over.
 
-It decides no name itself: `ForeachValueNames` in phpstan-no-misnamed-foreach-values-over-plural-variables-and-properties does, which this package requires, so that the PHPStan rule reports exactly what this rule leaves. Change what a value should be called there, and only whether a renaming is safe here (`ForeachValueRenamer`, with `Usages` finding each place that names a variable). Skip a renaming that might change what the code does: the PHPStan rule then reports the loop, so skipping is never silent.
+It decides no name itself: `ForeachValueNames` in phpstan-no-misnamed-foreach-values-over-plural-variables-and-properties does, which this package requires, so that the PHPStan rule reports exactly what this rule leaves. Change what a value should be called there, and only whether a renaming is safe here (`ForeachValueRenamer`). rector-variable-renames, which this package also requires, finds each place that names a variable and what makes any renaming unsafe, such as `compact()`; only what depends on loops is decided here. Skip a renaming that might change what the code does: the PHPStan rule then reports the loop, so skipping is never silent.
 
 ## Checks
 

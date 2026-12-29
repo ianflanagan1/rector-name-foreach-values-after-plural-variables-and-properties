@@ -4,14 +4,10 @@ declare(strict_types=1);
 
 namespace IanFlanagan\RectorRules\NameForeachValuesAfterPluralVariablesAndProperties;
 
+use IanFlanagan\RectorVariableRenames\RenameHazards;
+use IanFlanagan\RectorVariableRenames\Usage;
+use IanFlanagan\RectorVariableRenames\Usages;
 use PhpParser\Node;
-use PhpParser\Node\Expr\ArrowFunction;
-use PhpParser\Node\Expr\Closure;
-use PhpParser\Node\Expr\Eval_;
-use PhpParser\Node\Expr\FuncCall;
-use PhpParser\Node\Expr\Include_;
-use PhpParser\Node\Expr\Variable;
-use PhpParser\Node\Name;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\NodeFinder;
 
@@ -20,9 +16,6 @@ use PhpParser\NodeFinder;
  */
 final class ForeachValueRenamer
 {
-    /** Functions that read or write the variables of the function that calls them by name */
-    private const array VARIABLE_FUNCTIONS = ['compact', 'extract', 'get_defined_vars'];
-
     /**
      * Renames the value everywhere in the loop, or leaves the loop alone where something else in
      * the function might notice.
@@ -37,9 +30,7 @@ final class ForeachValueRenamer
         $usagesOfNew = Usages::of($to, $function);
 
         if (
-            self::namesVariablesInValues($function)
-            || self::isNamedInAComment($from, $loop)
-            || self::aClosureMixes($from, $to, $loop)
+            RenameHazards::exist($from, $to, $loop, $function)
             || !self::isFreeOutside($loop, $usages)
             || !self::isUnusedIn($loop, $usagesOfNew)
             || !self::isFreeOutside($loop, $usagesOfNew)
@@ -112,42 +103,6 @@ final class ForeachValueRenamer
         }
 
         return true;
-    }
-
-    /**
-     * Whether anything in the function can reach a variable by a name held in a value, or runs
-     * code from elsewhere among its variables
-     */
-    private static function namesVariablesInValues(Node $function): bool
-    {
-        return self::holds($function, static fn (Node $node): bool => $node instanceof Include_
-            || $node instanceof Eval_
-            || $node instanceof Variable && !is_string($node->name)
-            || $node instanceof FuncCall && $node->name instanceof Name && in_array($node->name->toLowerString(), self::VARIABLE_FUNCTIONS, true));
-    }
-
-    private static function isNamedInAComment(string $name, Foreach_ $loop): bool
-    {
-        return self::holds($loop, static function (Node $node) use ($name): bool {
-            foreach ($node->getComments() as $comment) {
-                if (preg_match('/\$' . $name . '\b/', $comment->getText()) === 1) {
-                    return true;
-                }
-            }
-
-            return false;
-        });
-    }
-
-    /**
-     * Whether a closure or arrow function in the loop takes the first variable from the function
-     * and has another of its own with the second's name
-     */
-    private static function aClosureMixes(string $taken, string $own, Foreach_ $loop): bool
-    {
-        return self::holds($loop, static fn (Node $node): bool => ($node instanceof Closure || $node instanceof ArrowFunction)
-            && Usages::takes($node, $taken)
-            && self::holds($node, static fn (Node $inner): bool => $inner instanceof Variable && $inner->name === $own));
     }
 
     /**
